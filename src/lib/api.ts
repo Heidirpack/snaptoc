@@ -1,0 +1,108 @@
+import { supabase } from '../supabaseClient'
+import type { Invite, Post, PostWithMeta, Profile } from '../types'
+
+const SIGNED_URL_TTL_SECONDS = 60 * 60 // 1 hour
+
+export async function fetchFeed(currentUserId: string): Promise<PostWithMeta[]> {
+  const { data: posts, error } = await supabase
+    .from('posts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(100)
+  if (error) throw error
+  if (!posts || posts.length === 0) return []
+
+  const userIds = [...new Set(posts.map((p) => p.user_id))]
+  const postIds = posts.map((p) => p.id)
+
+  const [{ data: profiles }, { data: likes }, signedUrls] = await Promise.all([
+    supabase.from('profiles').select('*').in('id', userIds),
+    supabase.from('likes').select('post_id, user_id').in('post_id', postIds),
+    signImagePaths(posts.map((p) => p.image_path)),
+  ])
+
+  const profileById = new Map((profiles ?? []).map((p: Profile) => [p.id, p]))
+  const urlByPath = new Map(signedUrls)
+
+  return posts.map((post: Post) => {
+    const postLikes = (likes ?? []).filter((l) => l.post_id === post.id)
+    return {
+      ...post,
+      author: profileById.get(post.user_id) ?? null,
+      likeCount: postLikes.length,
+      likedByMe: postLikes.some((l) => l.user_id === currentUserId),
+      imageUrl: urlByPath.get(post.image_path) ?? null,
+    }
+  })
+}
+
+async function signImagePaths(paths: string[]): Promise<[string, string][]> {
+  const unique = [...new Set(paths)]
+  const { data, error } = await supabase.storage
+    .from('photos')
+    .createSignedUrls(unique, SIGNED_URL_TTL_SECONDS)
+  if (error) throw error
+  return (data ?? [])
+    .filter((d) => d.signedUrl && !d.error)
+    .map((d) => [d.path ?? '', d.signedUrl as string])
+}
+
+export async function createPost(userId: string, imageBlob: Blob, filterId: string, caption: string) {
+  const path = `${userId}/${crypto.randomUUID()}.jpg`
+  const { error: uploadError } = await supabase.storage
+    .from('photos')
+    .upload(path, imageBlob, { contentType: 'image/jpeg' })
+  if (uploadError) throw uploadError
+
+  const { error: insertError } = await supabase.from('posts').insert({
+    user_id: userId,
+    image_path: path,
+    filter: filterId,
+    caption: caption || null,
+  })
+  if (insertError) throw insertError
+}
+
+export async function deletePost(post: Post) {
+  const { error: dbError } = await supabase.from('posts').delete().eq('id', post.id)
+  if (dbError) throw dbError
+  await supabase.storage.from('photos').remove([post.image_path])
+}
+
+export async function toggleLike(postId: string, userId: string, currentlyLiked: boolean) {
+  if (currentlyLiked) {
+    const { error } = await supabase.from('likes').delete().eq('post_id', postId).eq('user_id', userId)
+    if (error) throw error
+  } else {
+    const { error } = await supabase.from('likes').insert({ post_id: postId, user_id: userId })
+    if (error) throw error
+  }
+}
+
+function generateInviteCode(): string {
+  return crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+}
+
+export async function createInvite(userId: string): Promise<Invite> {
+  const code = generateInviteCode()
+  const { data, error } = await supabase
+    .from('invites')
+    .insert({ code, created_by: userId })
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function fetchInvites(): Promise<Invite[]> {
+  const { data, error } = await supabase
+    .from('invites')
+    .select('*')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data ?? []
+}
+
+export function inviteLink(code: string): string {
+  return `${window.location.origin}/invite/${code}`
+}
