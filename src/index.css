@@ -131,40 +131,51 @@ input[type='text'],
 
 /* --- App shell --- */
 .app-shell {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .top-bar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 10;
+  left: 0;
+  right: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 0.75rem;
-  background: rgba(15, 15, 19, 0.9);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
+  padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 1.5rem;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
+  pointer-events: none;
+}
+
+.top-bar > * {
+  pointer-events: auto;
 }
 
 .top-bar-title {
   font-weight: 700;
   font-size: 1.1rem;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: white;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 .app-content {
-  flex: 1;
-  padding: 1rem;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  height: 100dvh;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 4rem) 1rem calc(env(safe-area-inset-bottom) + 5rem);
   max-width: 480px;
   width: 100%;
   margin: 0 auto;
+}
+
+.app-content.full-bleed {
+  height: 100dvh;
+  overflow: hidden;
+  padding: 0;
+  max-width: none;
+  margin: 0;
 }
 
 .bottom-nav {
@@ -172,34 +183,39 @@ input[type='text'],
   bottom: 0;
   left: 0;
   right: 0;
+  z-index: 20;
   display: flex;
   justify-content: space-around;
-  background: rgba(26, 26, 34, 0.95);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid var(--border);
-  padding: 0.75rem 0 calc(env(safe-area-inset-bottom) + 0.75rem);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent);
+  padding: 1.5rem 0 calc(env(safe-area-inset-bottom) + 0.75rem);
 }
 
 .bottom-nav a {
-  color: var(--muted);
+  color: white;
   text-decoration: none;
   font-weight: 600;
   padding: 0.4rem 0.9rem;
   border-radius: 10px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 .bottom-nav a.active {
-  color: var(--text);
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
 }
 
 .install-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
-  padding: 0.6rem 1rem;
+  padding: calc(env(safe-area-inset-top) + 0.6rem) 1rem 0.6rem;
   font-size: 0.85rem;
 }
 
@@ -207,34 +223,105 @@ input[type='text'],
   flex: 1;
 }
 
-/* --- Feed --- */
+/* --- Feed (Shorts-style, full-screen, one post per page) --- */
 .page-state {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   padding: 3rem 1rem;
+  color: var(--text);
 }
 
 .feed {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  height: 100dvh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
 }
 
 .post-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   overflow: hidden;
+  background: var(--surface-2);
+}
+
+.post-image-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.post-image-wrap img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.post-image-fallback {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+/* Scrim so overlay text/controls stay legible over any photo */
+.post-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.35) 0,
+    transparent 18%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
+  pointer-events: none;
 }
 
 .post-card-header {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(env(safe-area-inset-bottom) + 6.5rem);
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.75rem;
+  color: white;
 }
 
 .post-card-header > div:nth-child(2) {
   flex: 1;
+}
+
+.post-time {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.delete-btn {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 3.5rem);
+  right: 0.75rem;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: white;
+  font-size: 1rem;
+  padding: 0;
 }
 
 .avatar {
@@ -251,41 +338,49 @@ input[type='text'],
 
 .post-author {
   font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
-.post-image-wrap img {
-  width: 100%;
-  display: block;
-  max-height: 70vh;
-  object-fit: cover;
-  background: var(--surface-2);
-}
-
-.post-image-fallback {
-  padding: 3rem 1rem;
-  text-align: center;
-  color: var(--muted);
+.post-caption {
+  position: absolute;
+  left: 1rem;
+  right: 4.5rem;
+  bottom: calc(env(safe-area-inset-bottom) + 4.2rem);
+  z-index: 1;
+  margin: 0;
+  color: white;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 .post-actions {
-  padding: 0.6rem 0.75rem 0.2rem;
+  position: absolute;
+  right: 0.75rem;
+  bottom: calc(env(safe-area-inset-bottom) + 6.5rem);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .like-btn {
   background: transparent;
-  color: var(--text);
-  font-size: 1.4rem;
-  padding: 0.2rem 0.4rem;
+  color: white;
+  font-size: 2.2rem;
+  padding: 0.2rem 0.5rem;
   line-height: 1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 
 .like-btn.liked {
   color: var(--accent-2);
 }
 
-.post-caption {
-  padding: 0.2rem 0.9rem 0.9rem;
-  margin: 0;
+.like-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: white;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  margin-top: -0.3rem;
 }
 
 /* --- New post --- */

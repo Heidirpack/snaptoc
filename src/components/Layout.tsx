@@ -1,10 +1,12 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { supabase } from '../supabaseClient'
 import InstallHint from './InstallHint'
 
 export default function Layout() {
   const { profile } = useAuth()
+  const { pathname } = useLocation()
+  const isFeed = pathname === '/'
 
   return (
     <div className="app-shell">
@@ -16,7 +18,7 @@ export default function Layout() {
         </button>
       </header>
 
-      <main className="app-content">
+      <main className={`app-content ${isFeed ? 'full-bleed' : ''}`}>
         <Outlet />
       </main>
 
