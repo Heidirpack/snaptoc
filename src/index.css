@@ -627,6 +627,10 @@ input[type='text'],
   aspect-ratio: 1 / 1;
   overflow: hidden;
   background: var(--surface-2);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
 }
 
 .profile-grid-item img,
@@ -644,4 +648,43 @@ input[type='text'],
   color: white;
   font-size: 0.7rem;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.profile-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-lightbox-media {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-lightbox-media img,
+.profile-lightbox-media video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.profile-lightbox-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1rem);
+  right: 1rem;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  font-size: 1rem;
+  padding: 0;
 }

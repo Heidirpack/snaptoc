@@ -22,6 +22,17 @@ export default function Profile() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (activeIndex === null) return
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setActiveIndex(null)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [activeIndex])
+
   useEffect(() => {
     let cancelled = false
     async function load() {
@@ -119,8 +130,13 @@ export default function Profile() {
 
       {posts.length > 0 && (
         <div className="profile-grid">
-          {posts.map((post) => (
-            <div key={post.id} className="profile-grid-item">
+          {posts.map((post, index) => (
+            <button
+              key={post.id}
+              className="profile-grid-item"
+              onClick={() => setActiveIndex(index)}
+              aria-label={post.media_type === 'video' ? 'Open video' : 'Open photo'}
+            >
               {!post.imageUrl ? (
                 <div className="post-image-fallback">Media unavailable</div>
               ) : post.media_type === 'video' ? (
@@ -129,8 +145,35 @@ export default function Profile() {
                 <img src={post.imageUrl} alt={post.caption ?? 'Photo'} loading="lazy" />
               )}
               {post.media_type === 'video' && <span className="profile-grid-video-icon">▶</span>}
-            </div>
+            </button>
           ))}
+        </div>
+      )}
+
+      {activeIndex !== null && posts[activeIndex] && (
+        <div className="profile-lightbox" onClick={() => setActiveIndex(null)}>
+          <button className="profile-lightbox-close" onClick={() => setActiveIndex(null)} aria-label="Close">
+            ✕
+          </button>
+          <div className="profile-lightbox-media" onClick={(e) => e.stopPropagation()}>
+            {posts[activeIndex].imageUrl && posts[activeIndex].media_type === 'video' ? (
+              <video
+                src={posts[activeIndex].imageUrl!}
+                style={{ filter: getFilter(posts[activeIndex].filter).css }}
+                controls
+                autoPlay
+                playsInline
+              />
+            ) : posts[activeIndex].imageUrl ? (
+              <img
+                src={posts[activeIndex].imageUrl!}
+                alt={posts[activeIndex].caption ?? 'Photo'}
+                style={{ filter: getFilter(posts[activeIndex].filter).css }}
+              />
+            ) : (
+              <div className="post-image-fallback">Media unavailable</div>
+            )}
+          </div>
         </div>
       )}
     </div>
