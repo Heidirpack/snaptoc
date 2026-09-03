@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { PostWithMeta } from '../types'
 import { timeAgo } from '../lib/format'
+import { getFilter } from '../lib/filters'
 
 interface Props {
   post: PostWithMeta
@@ -9,15 +12,52 @@ interface Props {
 }
 
 export default function PostCard({ post, canDelete, onToggleLike, onDelete }: Props) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [muted, setMuted] = useState(true)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+          video.play().catch(() => {})
+        } else {
+          video.pause()
+        }
+      },
+      { threshold: [0, 0.6, 1] },
+    )
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <article className="post-card">
       <div className="post-image-wrap">
-        {post.imageUrl ? (
-          <img src={post.imageUrl} alt={post.caption ?? 'Photo'} loading="lazy" />
+        {!post.imageUrl ? (
+          <div className="post-image-fallback">Media unavailable</div>
+        ) : post.media_type === 'video' ? (
+          <video
+            ref={videoRef}
+            src={post.imageUrl}
+            style={{ filter: getFilter(post.filter).css }}
+            loop
+            muted={muted}
+            playsInline
+            onClick={() => setMuted((m) => !m)}
+          />
         ) : (
-          <div className="post-image-fallback">Photo unavailable</div>
+          <img src={post.imageUrl} alt={post.caption ?? 'Photo'} loading="lazy" />
         )}
       </div>
+
+      {post.media_type === 'video' && (
+        <button className="mute-btn" onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Unmute' : 'Mute'}>
+          {muted ? '🔇' : '🔊'}
+        </button>
+      )}
 
       {canDelete && (
         <button className="delete-btn" onClick={() => onDelete(post)} aria-label="Delete post">
@@ -26,11 +66,13 @@ export default function PostCard({ post, canDelete, onToggleLike, onDelete }: Pr
       )}
 
       <header className="post-card-header">
-        <div className="avatar" aria-hidden>
+        <Link to={`/profile/${post.user_id}`} className="avatar" aria-hidden>
           {(post.author?.display_name ?? '?').slice(0, 1).toUpperCase()}
-        </div>
+        </Link>
         <div>
-          <div className="post-author">{post.author?.display_name ?? 'Unknown'}</div>
+          <Link to={`/profile/${post.user_id}`} className="post-author">
+            {post.author?.display_name ?? 'Unknown'}
+          </Link>
           <div className="post-time">{timeAgo(post.created_at)}</div>
         </div>
       </header>

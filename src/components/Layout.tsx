@@ -1,6 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
-import { supabase } from '../supabaseClient'
 import InstallHint from './InstallHint'
 
 export default function Layout() {
@@ -13,9 +12,6 @@ export default function Layout() {
       <InstallHint />
       <header className="top-bar">
         <span className="top-bar-title">snaptoc</span>
-        <button className="icon-btn" onClick={() => supabase.auth.signOut()} aria-label="Sign out">
-          Sign out
-        </button>
       </header>
 
       <main className={`app-content ${isFeed ? 'full-bleed' : ''}`}>
@@ -34,6 +30,9 @@ export default function Layout() {
             Invites
           </NavLink>
         )}
+        <NavLink to="/profile" className={({ isActive }) => (isActive ? 'active' : '')}>
+          Profile
+        </NavLink>
       </nav>
     </div>
   )

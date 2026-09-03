@@ -47,7 +47,7 @@ async function signImagePaths(paths: string[]): Promise<[string, string][]> {
     .map((d) => [d.path ?? '', d.signedUrl as string])
 }
 
-export async function createPost(userId: string, imageBlob: Blob, filterId: string, caption: string) {
+export async function createPhotoPost(userId: string, imageBlob: Blob, filterId: string, caption: string) {
   const path = `${userId}/${crypto.randomUUID()}.jpg`
   const { error: uploadError } = await supabase.storage
     .from('photos')
@@ -58,6 +58,30 @@ export async function createPost(userId: string, imageBlob: Blob, filterId: stri
     user_id: userId,
     image_path: path,
     filter: filterId,
+    media_type: 'photo',
+    caption: caption || null,
+  })
+  if (insertError) throw insertError
+}
+
+export async function createVideoPost(
+  userId: string,
+  videoFile: File,
+  extension: string,
+  filterId: string,
+  caption: string,
+) {
+  const path = `${userId}/${crypto.randomUUID()}.${extension}`
+  const { error: uploadError } = await supabase.storage
+    .from('photos')
+    .upload(path, videoFile, { contentType: videoFile.type || 'video/mp4' })
+  if (uploadError) throw uploadError
+
+  const { error: insertError } = await supabase.from('posts').insert({
+    user_id: userId,
+    image_path: path,
+    filter: filterId,
+    media_type: 'video',
     caption: caption || null,
   })
   if (insertError) throw insertError
@@ -105,4 +129,27 @@ export async function fetchInvites(): Promise<Invite[]> {
 
 export function inviteLink(code: string): string {
   return `${window.location.origin}/invite/${code}`
+}
+
+export async function fetchProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function updateDisplayName(userId: string, displayName: string) {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ display_name: displayName })
+    .eq('id', userId)
+  if (error) throw error
+}
+
+export async function countUserPosts(userId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('posts')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+  if (error) throw error
+  return count ?? 0
 }

@@ -5,11 +5,14 @@ export interface Profile {
   created_at: string
 }
 
+export type MediaType = 'photo' | 'video'
+
 export interface Post {
   id: string
   user_id: string
   image_path: string
   filter: string
+  media_type: MediaType
   caption: string | null
   created_at: string
 }

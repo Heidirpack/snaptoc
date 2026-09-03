@@ -257,7 +257,8 @@ input[type='text'],
   inset: 0;
 }
 
-.post-image-wrap img {
+.post-image-wrap img,
+.post-image-wrap video {
   width: 100%;
   height: 100%;
   display: block;
@@ -310,10 +311,10 @@ input[type='text'],
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
-.delete-btn {
+.delete-btn,
+.mute-btn {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 3.5rem);
-  right: 0.75rem;
   z-index: 1;
   width: 36px;
   height: 36px;
@@ -322,6 +323,15 @@ input[type='text'],
   color: white;
   font-size: 1rem;
   padding: 0;
+}
+
+.delete-btn {
+  right: 0.75rem;
+}
+
+.mute-btn {
+  left: 0.75rem;
+  font-size: 1.1rem;
 }
 
 .avatar {
@@ -334,11 +344,16 @@ input[type='text'],
   justify-content: center;
   font-weight: 700;
   flex-shrink: 0;
+  text-decoration: none;
+  color: white;
 }
 
 .post-author {
+  display: inline-block;
   font-weight: 600;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  text-decoration: none;
+  color: white;
 }
 
 .post-caption {
@@ -389,11 +404,19 @@ input[type='text'],
   padding: 2rem 0;
 }
 
+.picker-section {
+  margin-top: 2rem;
+}
+
+.picker-section h3 {
+  margin: 0 0 0.25rem;
+}
+
 .picker-buttons {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
 }
 
 .button-like {
@@ -417,7 +440,8 @@ input[type='text'],
   gap: 1rem;
 }
 
-.new-post-preview img {
+.new-post-preview img,
+.new-post-preview video {
   width: 100%;
   border-radius: 16px;
   max-height: 60vh;
@@ -528,5 +552,65 @@ input[type='text'],
 
 .tag.expired {
   background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+}
+
+/* --- Profile --- */
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding-top: 1rem;
+}
+
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 1.8rem;
+  color: white;
+}
+
+.profile-header h1 {
+  margin: 0;
+}
+
+.profile-stats {
+  display: flex;
+  gap: 2.5rem;
+  text-align: center;
+}
+
+.profile-stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.profile-name-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.profile-name-form input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+.sign-out-btn {
+  width: 100%;
   color: var(--danger);
 }

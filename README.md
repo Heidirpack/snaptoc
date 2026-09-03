@@ -25,8 +25,8 @@ npm run dev
 ## Setting up the backend (one-time)
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In the SQL Editor, run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) —
-   this creates all tables, storage bucket, and security policies.
+2. In the SQL Editor, run every file in [`supabase/migrations`](supabase/migrations) **in order**
+   (0001, then 0002, ...) — these create all tables, storage bucket, and security policies.
 3. In **Authentication → Providers → Email**, make sure email OTP/magic link sign-in is enabled.
 4. Deploy the invite-redemption edge function (requires the
    [Supabase CLI](https://supabase.com/docs/guides/cli)):
@@ -44,6 +44,16 @@ npm run dev
    update public.profiles set is_admin = true where id =
      (select id from auth.users where email = 'you@example.com');
    ```
+
+## Videos
+
+Posts can be photos or videos. Filters bake into photos at upload time (everyone sees the same
+result), but for videos they're applied live at playback instead — re-encoding a video client-side
+to bake in a filter is slow and unreliable across phones, so this keeps posting fast and consistent.
+
+Supabase's free plan has a **hard, non-configurable 50MB-per-file upload limit** (Project Settings →
+Storage). The app enforces this client-side before upload with a clear error message. Longer/higher
+quality video needs a paid Supabase plan.
 
 ## Deploying
 

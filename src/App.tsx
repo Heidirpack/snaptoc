@@ -7,6 +7,7 @@ import Invite from './pages/Invite'
 import Feed from './pages/Feed'
 import NewPost from './pages/NewPost'
 import AdminInvites from './pages/AdminInvites'
+import Profile from './pages/Profile'
 
 function SetupNeeded() {
   return (
@@ -55,6 +56,8 @@ function AppRoutes() {
       >
         <Route path="/" element={<Feed />} />
         <Route path="/new" element={<NewPost />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/:userId" element={<Profile />} />
         <Route
           path="/invites"
           element={
