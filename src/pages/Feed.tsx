@@ -42,6 +42,10 @@ export default function Feed() {
     }
   }
 
+  function handleCommentAdded(post: PostWithMeta) {
+    setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, commentCount: p.commentCount + 1 } : p)))
+  }
+
   async function handleDelete(post: PostWithMeta) {
     if (!confirm('Delete this photo?')) return
     setPosts((prev) => prev.filter((p) => p.id !== post.id))
@@ -70,9 +74,11 @@ export default function Feed() {
         <PostCard
           key={post.id}
           post={post}
+          currentUserId={session?.user.id ?? ''}
           canDelete={post.user_id === session?.user.id || Boolean(profile?.is_admin)}
           onToggleLike={handleToggleLike}
           onDelete={handleDelete}
+          onCommentAdded={handleCommentAdded}
         />
       ))}
     </div>

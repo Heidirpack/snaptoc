@@ -21,7 +21,17 @@ export interface PostWithMeta extends Post {
   author: Profile | null
   likeCount: number
   likedByMe: boolean
+  commentCount: number
   imageUrl: string | null
+}
+
+export interface Comment {
+  id: string
+  post_id: string
+  user_id: string
+  body: string
+  created_at: string
+  author: Profile | null
 }
 
 export interface Invite {

@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient'
-import type { Invite, Post, PostWithMeta, Profile } from '../types'
+import type { Comment, Invite, Post, PostWithMeta, Profile } from '../types'
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60 // 1 hour
 
@@ -15,9 +15,10 @@ export async function fetchFeed(currentUserId: string): Promise<PostWithMeta[]> 
   const userIds = [...new Set(posts.map((p) => p.user_id))]
   const postIds = posts.map((p) => p.id)
 
-  const [{ data: profiles }, { data: likes }, signedUrls] = await Promise.all([
+  const [{ data: profiles }, { data: likes }, { data: comments }, signedUrls] = await Promise.all([
     supabase.from('profiles').select('*').in('id', userIds),
     supabase.from('likes').select('post_id, user_id').in('post_id', postIds),
+    supabase.from('comments').select('post_id').in('post_id', postIds),
     signImagePaths(posts.map((p) => p.image_path)),
   ])
 
@@ -31,6 +32,7 @@ export async function fetchFeed(currentUserId: string): Promise<PostWithMeta[]> 
       author: profileById.get(post.user_id) ?? null,
       likeCount: postLikes.length,
       likedByMe: postLikes.some((l) => l.user_id === currentUserId),
+      commentCount: (comments ?? []).filter((c) => c.post_id === post.id).length,
       imageUrl: urlByPath.get(post.image_path) ?? null,
     }
   })
@@ -164,8 +166,9 @@ export async function fetchUserPosts(userId: string, currentUserId: string): Pro
   if (!posts || posts.length === 0) return []
 
   const postIds = posts.map((p) => p.id)
-  const [{ data: likes }, signedUrls] = await Promise.all([
+  const [{ data: likes }, { data: comments }, signedUrls] = await Promise.all([
     supabase.from('likes').select('post_id, user_id').in('post_id', postIds),
+    supabase.from('comments').select('post_id').in('post_id', postIds),
     signImagePaths(posts.map((p) => p.image_path)),
   ])
   const urlByPath = new Map(signedUrls)
@@ -177,9 +180,40 @@ export async function fetchUserPosts(userId: string, currentUserId: string): Pro
       author: null,
       likeCount: postLikes.length,
       likedByMe: postLikes.some((l) => l.user_id === currentUserId),
+      commentCount: (comments ?? []).filter((c) => c.post_id === post.id).length,
       imageUrl: urlByPath.get(post.image_path) ?? null,
     }
   })
+}
+
+export async function fetchComments(postId: string): Promise<Comment[]> {
+  const { data: comments, error } = await supabase
+    .from('comments')
+    .select('*')
+    .eq('post_id', postId)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  if (!comments || comments.length === 0) return []
+
+  const userIds = [...new Set(comments.map((c) => c.user_id))]
+  const { data: profiles } = await supabase.from('profiles').select('*').in('id', userIds)
+  const profileById = new Map((profiles ?? []).map((p: Profile) => [p.id, p]))
+
+  return comments.map((comment) => ({
+    ...comment,
+    author: profileById.get(comment.user_id) ?? null,
+  }))
+}
+
+export async function addComment(postId: string, userId: string, body: string): Promise<Comment> {
+  const { data, error } = await supabase
+    .from('comments')
+    .insert({ post_id: postId, user_id: userId, body })
+    .select('*')
+    .single()
+  if (error) throw error
+  const { data: author } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+  return { ...data, author: author ?? null }
 }
 
 export async function countUserLikes(userId: string): Promise<number> {

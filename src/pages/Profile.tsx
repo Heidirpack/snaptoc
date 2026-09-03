@@ -2,13 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { supabase } from '../supabaseClient'
-import { fetchProfile, updateDisplayName, countUserLikes, fetchUserPosts, toggleLike } from '../lib/api'
+import { fetchProfile, updateDisplayName, countUserLikes, fetchUserPosts, toggleLike, deletePost } from '../lib/api'
 import type { Profile as ProfileType, PostWithMeta } from '../types'
 import { getFilter } from '../lib/filters'
+import CommentsSheet from '../components/CommentsSheet'
 
 export default function Profile() {
   const { userId } = useParams<{ userId?: string }>()
-  const { session, refreshProfile } = useAuth()
+  const { session, profile: viewerProfile, refreshProfile } = useAuth()
   const targetId = userId ?? session?.user.id
   const isSelf = !userId || userId === session?.user.id
 
@@ -23,6 +24,7 @@ export default function Profile() {
   const [saved, setSaved] = useState(false)
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [commentsOpen, setCommentsOpen] = useState(false)
 
   useEffect(() => {
     if (activeIndex === null) return
@@ -76,6 +78,24 @@ export default function Profile() {
     } catch {
       setPosts(posts)
       setLikeCount((c) => c + (post.likedByMe ? 1 : -1))
+    }
+  }
+
+  function handleCommentAdded(post: PostWithMeta) {
+    setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, commentCount: p.commentCount + 1 } : p)))
+  }
+
+  async function handleDelete(post: PostWithMeta) {
+    if (!confirm(post.media_type === 'video' ? 'Delete this video?' : 'Delete this photo?')) return
+    setActiveIndex(null)
+    setCommentsOpen(false)
+    setPosts((prev) => prev.filter((p) => p.id !== post.id))
+    setLikeCount((c) => c - post.likeCount)
+    try {
+      await deletePost(post)
+    } catch {
+      setPosts((prev) => [...prev, post].sort((a, b) => b.created_at.localeCompare(a.created_at)))
+      setLikeCount((c) => c + post.likeCount)
     }
   }
 
@@ -151,7 +171,10 @@ export default function Profile() {
             <button
               key={post.id}
               className="profile-grid-item"
-              onClick={() => setActiveIndex(index)}
+              onClick={() => {
+                setActiveIndex(index)
+                setCommentsOpen(false)
+              }}
               aria-label={post.media_type === 'video' ? 'Open video' : 'Open photo'}
             >
               {!post.imageUrl ? (
@@ -171,10 +194,35 @@ export default function Profile() {
       )}
 
       {activeIndex !== null && posts[activeIndex] && (
-        <div className="profile-lightbox" onClick={() => setActiveIndex(null)}>
-          <button className="profile-lightbox-close" onClick={() => setActiveIndex(null)} aria-label="Close">
+        <div
+          className="profile-lightbox"
+          onClick={() => {
+            setActiveIndex(null)
+            setCommentsOpen(false)
+          }}
+        >
+          <button
+            className="profile-lightbox-close"
+            onClick={() => {
+              setActiveIndex(null)
+              setCommentsOpen(false)
+            }}
+            aria-label="Close"
+          >
             ✕
           </button>
+          {(posts[activeIndex].user_id === session?.user.id || Boolean(viewerProfile?.is_admin)) && (
+            <button
+              className="delete-btn profile-lightbox-delete"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleDelete(posts[activeIndex])
+              }}
+              aria-label="Delete post"
+            >
+              ✕
+            </button>
+          )}
           <div className="profile-lightbox-media" onClick={(e) => e.stopPropagation()}>
             {posts[activeIndex].imageUrl && posts[activeIndex].media_type === 'video' ? (
               <video
@@ -206,7 +254,25 @@ export default function Profile() {
             {posts[activeIndex].likeCount > 0 && (
               <span className="like-count">{posts[activeIndex].likeCount}</span>
             )}
+
+            <button className="comment-btn" onClick={() => setCommentsOpen(true)} aria-label="View comments">
+              💬
+            </button>
+            {posts[activeIndex].commentCount > 0 && (
+              <span className="like-count">{posts[activeIndex].commentCount}</span>
+            )}
           </div>
+
+          {commentsOpen && session && (
+            <div onClick={(e) => e.stopPropagation()}>
+              <CommentsSheet
+                postId={posts[activeIndex].id}
+                currentUserId={session.user.id}
+                onClose={() => setCommentsOpen(false)}
+                onCommentAdded={() => handleCommentAdded(posts[activeIndex])}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

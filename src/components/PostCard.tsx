@@ -3,17 +3,28 @@ import { Link } from 'react-router-dom'
 import type { PostWithMeta } from '../types'
 import { timeAgo } from '../lib/format'
 import { getFilter } from '../lib/filters'
+import CommentsSheet from './CommentsSheet'
 
 interface Props {
   post: PostWithMeta
+  currentUserId: string
   canDelete: boolean
   onToggleLike: (post: PostWithMeta) => void
   onDelete: (post: PostWithMeta) => void
+  onCommentAdded: (post: PostWithMeta) => void
 }
 
-export default function PostCard({ post, canDelete, onToggleLike, onDelete }: Props) {
+export default function PostCard({
+  post,
+  currentUserId,
+  canDelete,
+  onToggleLike,
+  onDelete,
+  onCommentAdded,
+}: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [muted, setMuted] = useState(true)
+  const [commentsOpen, setCommentsOpen] = useState(false)
 
   useEffect(() => {
     const video = videoRef.current
@@ -88,7 +99,21 @@ export default function PostCard({ post, canDelete, onToggleLike, onDelete }: Pr
           {post.likedByMe ? '♥' : '♡'}
         </button>
         {post.likeCount > 0 && <span className="like-count">{post.likeCount}</span>}
+
+        <button className="comment-btn" onClick={() => setCommentsOpen(true)} aria-label="View comments">
+          💬
+        </button>
+        {post.commentCount > 0 && <span className="like-count">{post.commentCount}</span>}
       </div>
+
+      {commentsOpen && (
+        <CommentsSheet
+          postId={post.id}
+          currentUserId={currentUserId}
+          onClose={() => setCommentsOpen(false)}
+          onCommentAdded={() => onCommentAdded(post)}
+        />
+      )}
     </article>
   )
 }
