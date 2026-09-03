@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { supabase } from '../supabaseClient'
-import { fetchProfile, updateDisplayName, countUserPosts, countUserLikes } from '../lib/api'
-import type { Profile as ProfileType } from '../types'
+import { fetchProfile, updateDisplayName, countUserLikes, fetchUserPosts } from '../lib/api'
+import type { Profile as ProfileType, Post } from '../types'
+import { getFilter } from '../lib/filters'
 
 export default function Profile() {
   const { userId } = useParams<{ userId?: string }>()
@@ -12,7 +13,7 @@ export default function Profile() {
   const isSelf = !userId || userId === session?.user.id
 
   const [profile, setProfile] = useState<ProfileType | null>(null)
-  const [postCount, setPostCount] = useState(0)
+  const [posts, setPosts] = useState<(Post & { imageUrl: string | null })[]>([])
   const [likeCount, setLikeCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -28,15 +29,15 @@ export default function Profile() {
       setLoading(true)
       setError('')
       try {
-        const [p, count, likes] = await Promise.all([
+        const [p, userPosts, likes] = await Promise.all([
           fetchProfile(targetId),
-          countUserPosts(targetId),
+          fetchUserPosts(targetId),
           countUserLikes(targetId),
         ])
         if (cancelled) return
         setProfile(p)
         setName(p?.display_name ?? '')
-        setPostCount(count)
+        setPosts(userPosts)
         setLikeCount(likes)
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load this profile.')
@@ -83,8 +84,8 @@ export default function Profile() {
 
       <div className="profile-stats">
         <div>
-          <div className="profile-stat-value">{postCount}</div>
-          <div className="muted small">{postCount === 1 ? 'post' : 'posts'}</div>
+          <div className="profile-stat-value">{posts.length}</div>
+          <div className="muted small">{posts.length === 1 ? 'post' : 'posts'}</div>
         </div>
         <div>
           <div className="profile-stat-value">{likeCount}</div>
@@ -114,6 +115,23 @@ export default function Profile() {
             Sign out
           </button>
         </>
+      )}
+
+      {posts.length > 0 && (
+        <div className="profile-grid">
+          {posts.map((post) => (
+            <div key={post.id} className="profile-grid-item">
+              {!post.imageUrl ? (
+                <div className="post-image-fallback">Media unavailable</div>
+              ) : post.media_type === 'video' ? (
+                <video src={post.imageUrl} style={{ filter: getFilter(post.filter).css }} muted playsInline preload="metadata" />
+              ) : (
+                <img src={post.imageUrl} alt={post.caption ?? 'Photo'} loading="lazy" />
+              )}
+              {post.media_type === 'video' && <span className="profile-grid-video-icon">▶</span>}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )

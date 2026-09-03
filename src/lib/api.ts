@@ -154,6 +154,20 @@ export async function countUserPosts(userId: string): Promise<number> {
   return count ?? 0
 }
 
+export async function fetchUserPosts(userId: string): Promise<(Post & { imageUrl: string | null })[]> {
+  const { data: posts, error } = await supabase
+    .from('posts')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  if (!posts || posts.length === 0) return []
+
+  const signedUrls = await signImagePaths(posts.map((p) => p.image_path))
+  const urlByPath = new Map(signedUrls)
+  return posts.map((post: Post) => ({ ...post, imageUrl: urlByPath.get(post.image_path) ?? null }))
+}
+
 export async function countUserLikes(userId: string): Promise<number> {
   const { data: posts, error: postsError } = await supabase.from('posts').select('id').eq('user_id', userId)
   if (postsError) throw postsError

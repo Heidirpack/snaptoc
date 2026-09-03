@@ -614,3 +614,34 @@ input[type='text'],
   width: 100%;
   color: var(--danger);
 }
+
+.profile-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.profile-grid-item {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.profile-grid-item img,
+.profile-grid-item video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-grid-video-icon {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  color: white;
+  font-size: 0.7rem;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
