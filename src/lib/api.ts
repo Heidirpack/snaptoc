@@ -153,3 +153,17 @@ export async function countUserPosts(userId: string): Promise<number> {
   if (error) throw error
   return count ?? 0
 }
+
+export async function countUserLikes(userId: string): Promise<number> {
+  const { data: posts, error: postsError } = await supabase.from('posts').select('id').eq('user_id', userId)
+  if (postsError) throw postsError
+  const postIds = (posts ?? []).map((p) => p.id)
+  if (postIds.length === 0) return 0
+
+  const { count, error } = await supabase
+    .from('likes')
+    .select('post_id', { count: 'exact', head: true })
+    .in('post_id', postIds)
+  if (error) throw error
+  return count ?? 0
+}

@@ -2,9 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { supabase } from '../supabaseClient'
-import { fetchProfile, updateDisplayName, countUserPosts } from '../lib/api'
+import { fetchProfile, updateDisplayName, countUserPosts, countUserLikes } from '../lib/api'
 import type { Profile as ProfileType } from '../types'
-import { timeAgo } from '../lib/format'
 
 export default function Profile() {
   const { userId } = useParams<{ userId?: string }>()
@@ -14,6 +13,7 @@ export default function Profile() {
 
   const [profile, setProfile] = useState<ProfileType | null>(null)
   const [postCount, setPostCount] = useState(0)
+  const [likeCount, setLikeCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -28,11 +28,16 @@ export default function Profile() {
       setLoading(true)
       setError('')
       try {
-        const [p, count] = await Promise.all([fetchProfile(targetId), countUserPosts(targetId)])
+        const [p, count, likes] = await Promise.all([
+          fetchProfile(targetId),
+          countUserPosts(targetId),
+          countUserLikes(targetId),
+        ])
         if (cancelled) return
         setProfile(p)
         setName(p?.display_name ?? '')
         setPostCount(count)
+        setLikeCount(likes)
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load this profile.')
       } finally {
@@ -82,8 +87,8 @@ export default function Profile() {
           <div className="muted small">{postCount === 1 ? 'post' : 'posts'}</div>
         </div>
         <div>
-          <div className="profile-stat-value">{timeAgo(profile.created_at)}</div>
-          <div className="muted small">joined</div>
+          <div className="profile-stat-value">{likeCount}</div>
+          <div className="muted small">{likeCount === 1 ? 'like' : 'likes'}</div>
         </div>
       </div>
 
