@@ -675,6 +675,23 @@ input[type='text'],
   object-fit: contain;
 }
 
+.profile-grid-like-count {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.4rem;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.profile-lightbox-actions {
+  position: absolute;
+  right: 1rem;
+  bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+  z-index: 1;
+}
+
 .profile-lightbox-close {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 1rem);

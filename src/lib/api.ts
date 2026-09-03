@@ -154,7 +154,7 @@ export async function countUserPosts(userId: string): Promise<number> {
   return count ?? 0
 }
 
-export async function fetchUserPosts(userId: string): Promise<(Post & { imageUrl: string | null })[]> {
+export async function fetchUserPosts(userId: string, currentUserId: string): Promise<PostWithMeta[]> {
   const { data: posts, error } = await supabase
     .from('posts')
     .select('*')
@@ -163,9 +163,23 @@ export async function fetchUserPosts(userId: string): Promise<(Post & { imageUrl
   if (error) throw error
   if (!posts || posts.length === 0) return []
 
-  const signedUrls = await signImagePaths(posts.map((p) => p.image_path))
+  const postIds = posts.map((p) => p.id)
+  const [{ data: likes }, signedUrls] = await Promise.all([
+    supabase.from('likes').select('post_id, user_id').in('post_id', postIds),
+    signImagePaths(posts.map((p) => p.image_path)),
+  ])
   const urlByPath = new Map(signedUrls)
-  return posts.map((post: Post) => ({ ...post, imageUrl: urlByPath.get(post.image_path) ?? null }))
+
+  return posts.map((post: Post) => {
+    const postLikes = (likes ?? []).filter((l) => l.post_id === post.id)
+    return {
+      ...post,
+      author: null,
+      likeCount: postLikes.length,
+      likedByMe: postLikes.some((l) => l.user_id === currentUserId),
+      imageUrl: urlByPath.get(post.image_path) ?? null,
+    }
+  })
 }
 
 export async function countUserLikes(userId: string): Promise<number> {

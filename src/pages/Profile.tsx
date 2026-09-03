@@ -2,8 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { supabase } from '../supabaseClient'
-import { fetchProfile, updateDisplayName, countUserLikes, fetchUserPosts } from '../lib/api'
-import type { Profile as ProfileType, Post } from '../types'
+import { fetchProfile, updateDisplayName, countUserLikes, fetchUserPosts, toggleLike } from '../lib/api'
+import type { Profile as ProfileType, PostWithMeta } from '../types'
 import { getFilter } from '../lib/filters'
 
 export default function Profile() {
@@ -13,7 +13,7 @@ export default function Profile() {
   const isSelf = !userId || userId === session?.user.id
 
   const [profile, setProfile] = useState<ProfileType | null>(null)
-  const [posts, setPosts] = useState<(Post & { imageUrl: string | null })[]>([])
+  const [posts, setPosts] = useState<PostWithMeta[]>([])
   const [likeCount, setLikeCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -36,13 +36,13 @@ export default function Profile() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      if (!targetId) return
+      if (!targetId || !session) return
       setLoading(true)
       setError('')
       try {
         const [p, userPosts, likes] = await Promise.all([
           fetchProfile(targetId),
-          fetchUserPosts(targetId),
+          fetchUserPosts(targetId, session.user.id),
           countUserLikes(targetId),
         ])
         if (cancelled) return
@@ -60,7 +60,24 @@ export default function Profile() {
     return () => {
       cancelled = true
     }
-  }, [targetId])
+  }, [targetId, session])
+
+  async function handleToggleLike(post: PostWithMeta) {
+    if (!session) return
+    const optimistic = posts.map((p) =>
+      p.id === post.id
+        ? { ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) }
+        : p,
+    )
+    setPosts(optimistic)
+    setLikeCount((c) => c + (post.likedByMe ? -1 : 1))
+    try {
+      await toggleLike(post.id, session.user.id, post.likedByMe)
+    } catch {
+      setPosts(posts)
+      setLikeCount((c) => c + (post.likedByMe ? 1 : -1))
+    }
+  }
 
   async function handleSave(e: FormEvent) {
     e.preventDefault()
@@ -145,6 +162,9 @@ export default function Profile() {
                 <img src={post.imageUrl} alt={post.caption ?? 'Photo'} loading="lazy" />
               )}
               {post.media_type === 'video' && <span className="profile-grid-video-icon">▶</span>}
+              {post.likeCount > 0 && (
+                <span className="profile-grid-like-count">♥ {post.likeCount}</span>
+              )}
             </button>
           ))}
         </div>
@@ -172,6 +192,19 @@ export default function Profile() {
               />
             ) : (
               <div className="post-image-fallback">Media unavailable</div>
+            )}
+          </div>
+
+          <div className="post-actions profile-lightbox-actions" onClick={(e) => e.stopPropagation()}>
+            <button
+              className={`like-btn ${posts[activeIndex].likedByMe ? 'liked' : ''}`}
+              onClick={() => handleToggleLike(posts[activeIndex])}
+              aria-pressed={posts[activeIndex].likedByMe}
+            >
+              {posts[activeIndex].likedByMe ? '♥' : '♡'}
+            </button>
+            {posts[activeIndex].likeCount > 0 && (
+              <span className="like-count">{posts[activeIndex].likeCount}</span>
             )}
           </div>
         </div>
