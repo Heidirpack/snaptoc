@@ -3,6 +3,19 @@ import type { Comment, Invite, Post, PostWithMeta, Profile } from '../types'
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60 // 1 hour
 
+// Supabase Storage uploads use plain fetch under the hood, which has no
+// built-in timeout — on a stalled mobile connection the upload promise can
+// hang forever with no error, leaving the UI stuck on "Posting…" with no
+// way to retry. Race it against a timeout so it fails instead.
+const UPLOAD_TIMEOUT_MS = 3 * 60 * 1000 // 3 minutes
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(message)), ms)),
+  ])
+}
+
 export async function fetchFeed(currentUserId: string): Promise<PostWithMeta[]> {
   const { data: posts, error } = await supabase
     .from('posts')
@@ -51,9 +64,11 @@ async function signImagePaths(paths: string[]): Promise<[string, string][]> {
 
 export async function createPhotoPost(userId: string, imageBlob: Blob, filterId: string, caption: string) {
   const path = `${userId}/${crypto.randomUUID()}.jpg`
-  const { error: uploadError } = await supabase.storage
-    .from('photos')
-    .upload(path, imageBlob, { contentType: 'image/jpeg' })
+  const { error: uploadError } = await withTimeout(
+    supabase.storage.from('photos').upload(path, imageBlob, { contentType: 'image/jpeg' }),
+    UPLOAD_TIMEOUT_MS,
+    'Upload timed out — check your connection and try again.',
+  )
   if (uploadError) throw uploadError
 
   const { error: insertError } = await supabase.from('posts').insert({
@@ -74,9 +89,11 @@ export async function createVideoPost(
   caption: string,
 ) {
   const path = `${userId}/${crypto.randomUUID()}.${extension}`
-  const { error: uploadError } = await supabase.storage
-    .from('photos')
-    .upload(path, videoFile, { contentType: videoFile.type || 'video/mp4' })
+  const { error: uploadError } = await withTimeout(
+    supabase.storage.from('photos').upload(path, videoFile, { contentType: videoFile.type || 'video/mp4' }),
+    UPLOAD_TIMEOUT_MS,
+    'Upload timed out — check your connection and try again.',
+  )
   if (uploadError) throw uploadError
 
   const { error: insertError } = await supabase.from('posts').insert({
