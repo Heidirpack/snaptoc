@@ -10,8 +10,11 @@ import {
   type Adjustments,
 } from '../lib/filters'
 import { checkVideo, videoExtension, getVideoPosterDataUrl, MAX_VIDEO_SECONDS } from '../lib/video'
+import { createSticker, type StickerInstance } from '../lib/stickers'
 import FilterPicker from '../components/FilterPicker'
 import AdjustmentSliders from '../components/AdjustmentSliders'
+import StickerEditor from '../components/StickerEditor'
+import StickerPicker from '../components/StickerPicker'
 import type { MediaType } from '../types'
 
 export default function NewPost() {
@@ -24,6 +27,7 @@ export default function NewPost() {
   const [thumbnail, setThumbnail] = useState<string>('')
   const [filterId, setFilterId] = useState('original')
   const [adjustments, setAdjustments] = useState<Adjustments>(DEFAULT_ADJUSTMENTS)
+  const [stickers, setStickers] = useState<StickerInstance[]>([])
   const [caption, setCaption] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState('')
@@ -57,6 +61,7 @@ export default function NewPost() {
     setPreview(previewUrl(selected))
     setFilterId('original')
     setAdjustments(DEFAULT_ADJUSTMENTS)
+    setStickers([])
     setMediaType(type)
   }
 
@@ -64,6 +69,7 @@ export default function NewPost() {
     setFile(null)
     setPreview('')
     setThumbnail('')
+    setStickers([])
     setMediaType(null)
     setError('')
   }
@@ -74,7 +80,7 @@ export default function NewPost() {
     setError('')
     try {
       if (mediaType === 'photo') {
-        const blob = await renderFilteredImage(file, liveCss)
+        const blob = await renderFilteredImage(file, liveCss, stickers)
         await createPhotoPost(session.user.id, blob, liveCss, caption.trim())
       } else {
         await createVideoPost(session.user.id, file, videoExtension(file), liveCss, caption.trim())
@@ -141,7 +147,10 @@ export default function NewPost() {
     <div className="new-post-editor">
       <div className="new-post-preview">
         {mediaType === 'photo' ? (
-          <img src={preview} alt="Selected" style={{ filter: liveCss }} />
+          <>
+            <img src={preview} alt="Selected" style={{ filter: liveCss }} />
+            <StickerEditor stickers={stickers} onChange={setStickers} />
+          </>
         ) : (
           <video src={preview} style={{ filter: liveCss }} controls loop muted playsInline />
         )}
@@ -157,6 +166,14 @@ export default function NewPost() {
       />
 
       <AdjustmentSliders value={adjustments} onChange={setAdjustments} />
+
+      {mediaType === 'photo' && (
+        <div className="sticker-picker-section">
+          <h3>Stickers</h3>
+          <p className="muted small">Tap to add, drag to move, use the corner handle to resize.</p>
+          <StickerPicker onPick={(emoji) => setStickers((prev) => [...prev, createSticker(emoji)])} />
+        </div>
+      )}
 
       <input
         className="caption-input"

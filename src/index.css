@@ -567,6 +567,7 @@ input[type='text'],
 }
 
 .new-post-preview {
+  position: relative;
   flex: 1;
   min-height: 0;
 }
@@ -638,6 +639,83 @@ input[type='text'],
 .adjustment-row input[type='range'] {
   width: 100%;
   accent-color: var(--accent-2);
+}
+
+/* --- Stickers --- */
+.sticker-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.sticker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.sticker.selected {
+  outline: 2px dashed rgba(255, 255, 255, 0.85);
+  outline-offset: 8px;
+  border-radius: 8px;
+}
+
+.sticker-delete {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: white;
+  font-size: 0.65rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sticker-resize-handle {
+  position: absolute;
+  bottom: -10px;
+  right: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--accent-2);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.sticker-picker-section {
+  margin-top: -0.25rem;
+}
+
+.sticker-picker-section h3 {
+  margin: 0 0 0.15rem;
+}
+
+.sticker-picker {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+
+.sticker-picker button {
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border-radius: 12px;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0.4rem 0.6rem;
 }
 
 .new-post-actions {

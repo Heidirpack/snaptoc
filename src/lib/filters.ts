@@ -1,3 +1,5 @@
+import { drawStickers, type StickerInstance } from './stickers'
+
 export interface FilterPreset {
   id: string
   label: string
@@ -83,12 +85,16 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 }
 
 /**
- * Downscales (if needed) and bakes the chosen filter CSS into the image
- * pixels, so everyone sees the same filtered photo regardless of their own
- * browser. `filterCss` should be a raw CSS filter value (see
- * combinedFilterCss).
+ * Downscales (if needed) and bakes the chosen filter CSS — plus any placed
+ * stickers — into the image pixels, so everyone sees the same result
+ * regardless of their own browser. `filterCss` should be a raw CSS filter
+ * value (see combinedFilterCss).
  */
-export async function renderFilteredImage(file: File, filterCss: string): Promise<Blob> {
+export async function renderFilteredImage(
+  file: File,
+  filterCss: string,
+  stickers: StickerInstance[] = [],
+): Promise<Blob> {
   const img = await loadImage(file)
 
   let { naturalWidth: width, naturalHeight: height } = img
@@ -106,6 +112,7 @@ export async function renderFilteredImage(file: File, filterCss: string): Promis
 
   ctx.filter = filterCss
   ctx.drawImage(img, 0, 0, width, height)
+  drawStickers(ctx, stickers, width, height)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
