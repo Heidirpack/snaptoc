@@ -327,6 +327,17 @@ input[type='text'],
 
 .delete-btn {
   right: 0.75rem;
+  border-radius: 10px;
+  background: rgba(242, 242, 245, 0.95);
+  color: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.delete-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .mute-btn {
@@ -602,6 +613,31 @@ input[type='text'],
 .filter-thumb span {
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+.adjustment-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.adjustment-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.adjustment-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.adjustment-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent-2);
 }
 
 .new-post-actions {

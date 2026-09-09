@@ -2,9 +2,16 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
 import { createPhotoPost, createVideoPost } from '../lib/api'
-import { getFilter, previewUrl, renderFilteredImage } from '../lib/filters'
+import {
+  previewUrl,
+  renderFilteredImage,
+  combinedFilterCss,
+  DEFAULT_ADJUSTMENTS,
+  type Adjustments,
+} from '../lib/filters'
 import { checkVideo, videoExtension, getVideoPosterDataUrl, MAX_VIDEO_SECONDS } from '../lib/video'
 import FilterPicker from '../components/FilterPicker'
+import AdjustmentSliders from '../components/AdjustmentSliders'
 import type { MediaType } from '../types'
 
 export default function NewPost() {
@@ -16,10 +23,13 @@ export default function NewPost() {
   const [preview, setPreview] = useState<string>('')
   const [thumbnail, setThumbnail] = useState<string>('')
   const [filterId, setFilterId] = useState('original')
+  const [adjustments, setAdjustments] = useState<Adjustments>(DEFAULT_ADJUSTMENTS)
   const [caption, setCaption] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState('')
   const [checkingVideo, setCheckingVideo] = useState(false)
+
+  const liveCss = combinedFilterCss(filterId, adjustments)
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, type: MediaType) {
     const selected = e.target.files?.[0]
@@ -46,6 +56,7 @@ export default function NewPost() {
     setFile(selected)
     setPreview(previewUrl(selected))
     setFilterId('original')
+    setAdjustments(DEFAULT_ADJUSTMENTS)
     setMediaType(type)
   }
 
@@ -63,10 +74,10 @@ export default function NewPost() {
     setError('')
     try {
       if (mediaType === 'photo') {
-        const blob = await renderFilteredImage(file, filterId)
-        await createPhotoPost(session.user.id, blob, filterId, caption.trim())
+        const blob = await renderFilteredImage(file, liveCss)
+        await createPhotoPost(session.user.id, blob, liveCss, caption.trim())
       } else {
-        await createVideoPost(session.user.id, file, videoExtension(file), filterId, caption.trim())
+        await createVideoPost(session.user.id, file, videoExtension(file), liveCss, caption.trim())
       }
       navigate('/')
     } catch (err) {
@@ -130,17 +141,22 @@ export default function NewPost() {
     <div className="new-post-editor">
       <div className="new-post-preview">
         {mediaType === 'photo' ? (
-          <img src={preview} alt="Selected" style={{ filter: getFilter(filterId).css }} />
+          <img src={preview} alt="Selected" style={{ filter: liveCss }} />
         ) : (
-          <video src={preview} style={{ filter: getFilter(filterId).css }} controls loop muted playsInline />
+          <video src={preview} style={{ filter: liveCss }} controls loop muted playsInline />
         )}
       </div>
 
       <FilterPicker
         previewSrc={mediaType === 'video' ? thumbnail : preview}
         selected={filterId}
-        onSelect={setFilterId}
+        onSelect={(id) => {
+          setFilterId(id)
+          setAdjustments(DEFAULT_ADJUSTMENTS)
+        }}
       />
+
+      <AdjustmentSliders value={adjustments} onChange={setAdjustments} />
 
       <input
         className="caption-input"

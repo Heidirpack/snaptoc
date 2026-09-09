@@ -4,8 +4,9 @@ import { useAuth } from '../lib/useAuth'
 import { supabase } from '../supabaseClient'
 import { fetchProfile, updateDisplayName, countUserLikes, fetchUserPosts, toggleLike, deletePost } from '../lib/api'
 import type { Profile as ProfileType, PostWithMeta } from '../types'
-import { getFilter } from '../lib/filters'
+import { resolveFilterCss } from '../lib/filters'
 import CommentsSheet from '../components/CommentsSheet'
+import TrashIcon from '../components/TrashIcon'
 
 export default function Profile() {
   const { userId } = useParams<{ userId?: string }>()
@@ -180,7 +181,7 @@ export default function Profile() {
               {!post.imageUrl ? (
                 <div className="post-image-fallback">Media unavailable</div>
               ) : post.media_type === 'video' ? (
-                <video src={post.imageUrl} style={{ filter: getFilter(post.filter).css }} muted playsInline preload="metadata" />
+                <video src={post.imageUrl} style={{ filter: resolveFilterCss(post.filter) }} muted playsInline preload="metadata" />
               ) : (
                 <img src={post.imageUrl} alt={post.caption ?? 'Photo'} loading="lazy" />
               )}
@@ -220,24 +221,22 @@ export default function Profile() {
               }}
               aria-label="Delete post"
             >
-              ✕
+              <TrashIcon />
             </button>
           )}
           <div className="profile-lightbox-media" onClick={(e) => e.stopPropagation()}>
             {posts[activeIndex].imageUrl && posts[activeIndex].media_type === 'video' ? (
               <video
                 src={posts[activeIndex].imageUrl!}
-                style={{ filter: getFilter(posts[activeIndex].filter).css }}
+                style={{ filter: resolveFilterCss(posts[activeIndex].filter) }}
                 controls
                 autoPlay
                 playsInline
               />
             ) : posts[activeIndex].imageUrl ? (
-              <img
-                src={posts[activeIndex].imageUrl!}
-                alt={posts[activeIndex].caption ?? 'Photo'}
-                style={{ filter: getFilter(posts[activeIndex].filter).css }}
-              />
+              // Photos already have their filter baked into the pixels at
+              // upload time — no style filter here, or it'd apply twice.
+              <img src={posts[activeIndex].imageUrl!} alt={posts[activeIndex].caption ?? 'Photo'} />
             ) : (
               <div className="post-image-fallback">Media unavailable</div>
             )}

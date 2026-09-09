@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { PostWithMeta } from '../types'
 import { timeAgo } from '../lib/format'
-import { getFilter } from '../lib/filters'
+import { resolveFilterCss } from '../lib/filters'
 import CommentsSheet from './CommentsSheet'
+import TrashIcon from './TrashIcon'
 
 interface Props {
   post: PostWithMeta
@@ -53,7 +54,7 @@ export default function PostCard({
           <video
             ref={videoRef}
             src={post.imageUrl}
-            style={{ filter: getFilter(post.filter).css }}
+            style={{ filter: resolveFilterCss(post.filter) }}
             loop
             muted={muted}
             playsInline
@@ -72,7 +73,7 @@ export default function PostCard({
 
       {canDelete && (
         <button className="delete-btn" onClick={() => onDelete(post)} aria-label="Delete post">
-          ✕
+          <TrashIcon />
         </button>
       )}
 

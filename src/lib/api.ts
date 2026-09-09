@@ -62,7 +62,7 @@ async function signImagePaths(paths: string[]): Promise<[string, string][]> {
     .map((d) => [d.path ?? '', d.signedUrl as string])
 }
 
-export async function createPhotoPost(userId: string, imageBlob: Blob, filterId: string, caption: string) {
+export async function createPhotoPost(userId: string, imageBlob: Blob, filterCss: string, caption: string) {
   const path = `${userId}/${crypto.randomUUID()}.jpg`
   const { error: uploadError } = await withTimeout(
     supabase.storage.from('photos').upload(path, imageBlob, { contentType: 'image/jpeg' }),
@@ -74,7 +74,7 @@ export async function createPhotoPost(userId: string, imageBlob: Blob, filterId:
   const { error: insertError } = await supabase.from('posts').insert({
     user_id: userId,
     image_path: path,
-    filter: filterId,
+    filter: filterCss,
     media_type: 'photo',
     caption: caption || null,
   })
@@ -85,7 +85,7 @@ export async function createVideoPost(
   userId: string,
   videoFile: File,
   extension: string,
-  filterId: string,
+  filterCss: string,
   caption: string,
 ) {
   const path = `${userId}/${crypto.randomUUID()}.${extension}`
@@ -99,7 +99,7 @@ export async function createVideoPost(
   const { error: insertError } = await supabase.from('posts').insert({
     user_id: userId,
     image_path: path,
-    filter: filterId,
+    filter: filterCss,
     media_type: 'video',
     caption: caption || null,
   })
